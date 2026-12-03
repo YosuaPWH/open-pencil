@@ -63,6 +63,20 @@ async function paste(data: Record<string, string>) {
   }, data)
 }
 
+test('the canvas cancels middle-button release and still accepts explicit paste', async () => {
+  const dispatched = await editor.page
+    .getByTestId('canvas-element')
+    .evaluate((canvas) =>
+      canvas.dispatchEvent(
+        new MouseEvent('mouseup', { button: 1, bubbles: true, cancelable: true })
+      )
+    )
+  expect(dispatched).toBe(false)
+
+  await paste({ 'text/plain': 'Explicit paste' })
+  await expect.poll(async () => texts(await pageLayers())).toEqual(['Explicit paste'])
+})
+
 test('a web page pastes as text with its links, and the notice pastes it as layers', async () => {
   await paste({ 'text/html': WEB_HTML, 'text/plain': WEB_TEXT })
 

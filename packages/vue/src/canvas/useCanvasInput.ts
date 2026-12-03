@@ -316,7 +316,9 @@ export function useCanvasInput(
     if (drag.value) moveCanvasDrag(drag.value, e, () => getCoords(e), dragMoveContext)
   }
 
-  function onMouseUp() {
+  function onMouseUp(event?: MouseEvent) {
+    // WebKitGTK pastes the primary selection by default on middle-button mouseup.
+    if (event?.button === 1) event.preventDefault()
     if (!drag.value) return
     const d = drag.value
 
