@@ -118,6 +118,8 @@ const paddingSchema = v.union([
   v.tuple([numSchema, numSchema])
 ])
 const cornerRadiusSchema = v.union([numSchema, v.array(numSchema)])
+const variantValuesSchema = v.record(strSchema, strSchema)
+const variantAxesSchema = v.record(strSchema, v.array(strSchema))
 
 /** Every property a node, or an override of one, can carry. */
 const nodeFields = {
@@ -127,7 +129,8 @@ const nodeFields = {
   y: v.optional(v.number()),
   width: v.optional(sizeSchema),
   height: v.optional(sizeSchema),
-  reusable: v.optional(v.boolean()),
+  reusable: v.optional(v.union([v.boolean(), variantValuesSchema, variantAxesSchema])),
+  variant: v.optional(variantValuesSchema),
   theme: v.optional(v.record(strSchema, strSchema)),
   enabled: v.optional(boolSchema),
   opacity: v.optional(numSchema),

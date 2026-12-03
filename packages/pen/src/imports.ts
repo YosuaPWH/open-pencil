@@ -36,7 +36,9 @@ function renaming(alias: string, variables: ReadonlySet<string>): Renaming {
 function renameOverride(override: PenOverride, names: Renaming): PenOverride {
   const renamed: PenOverride = {}
   for (const [key, field] of Object.entries(override)) {
-    if (!STRUCTURAL_FIELDS.has(key)) renamed[key] = names.value(field)
+    if (STRUCTURAL_FIELDS.has(key)) continue
+    // Variant values are literal selectors even when their names begin with a dollar sign.
+    renamed[key] = key === 'reusable' || key === 'variant' ? field : names.value(field)
   }
   if (override.id !== undefined) renamed.id = names.id(override.id)
   if (override.ref !== undefined) renamed.ref = names.id(override.ref)

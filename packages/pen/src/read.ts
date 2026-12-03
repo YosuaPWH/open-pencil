@@ -43,7 +43,7 @@ export interface PenReadOptions {
 
 function collectComponents(nodes: PenNode[], components: Map<string, PenNode>): void {
   for (const node of nodes) {
-    if (node.reusable) components.set(node.id, node)
+    if (node.reusable || node.type === 'variants') components.set(node.id, node)
     if (node.children) collectComponents(node.children, components)
   }
 }

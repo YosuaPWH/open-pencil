@@ -94,6 +94,47 @@ describe('importedDocument', () => {
 })
 
 describe('buildPenGraph with imports', () => {
+  test('resolves a ref to an imported set by its literal variant values', () => {
+    const doc: PenDocument = {
+      version: '2.26',
+      variables: { regular: { type: 'string', value: 'Regular' } },
+      children: [
+        {
+          id: 'options',
+          type: 'variants',
+          reusable: { Size: ['Default', '$regular'] },
+          children: [
+            { id: 'default', type: 'frame', width: 16, reusable: { Size: 'Default' } },
+            { id: 'regular', type: 'frame', width: 28, reusable: { Size: '$regular' } }
+          ]
+        },
+        {
+          id: 'selected',
+          type: 'ref',
+          ref: 'options',
+          variant: { Size: '$regular' },
+          reusable: true
+        }
+      ]
+    }
+    const imported = importedDocument('variant-lib', doc, new Map())
+    const graph = parseDocument(
+      [{ id: 'use', type: 'ref', ref: 'variant-lib:selected' }],
+      { version: '2.26' },
+      { imports: new Map([['variant-lib', imported]]) }
+    )
+
+    expect(graph.getNode('variant-lib:regular')?.componentPropertyValues).toEqual({
+      Size: '$regular'
+    })
+    expect(graph.getNode('variant-lib:selected')).toMatchObject({ type: 'COMPONENT', width: 28 })
+    expect(graph.getNode('use')).toMatchObject({
+      type: 'INSTANCE',
+      componentId: 'variant-lib:selected',
+      width: 28
+    })
+  })
+
   const imports = new Map([['ui', importedDocument('ui', library, new Map())]])
   const read = (from = imports) =>
     parseDocument(

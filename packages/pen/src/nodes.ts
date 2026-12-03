@@ -29,6 +29,7 @@ import { isPlain, type PenPlacement } from './placement'
 import type { NodeFields, PenNode, PenOverride } from './schema'
 import { applyTextProps } from './text'
 import { bindIfVar, resolveBoolean, resolveNumber, type VarContext } from './variables'
+import { applyVariantMetadata, referencedComponent } from './variants'
 
 /** Where icon glyphs come from, as the host loaded them. */
 export interface PenIconSource {
@@ -88,6 +89,7 @@ function penPlacement(pen: PenOverride, ctx: VarContext): PenPlacement {
 }
 
 function sceneType(pen: PenNode): NodeType {
+  if (pen.type === 'variants') return 'COMPONENT_SET'
   if (pen.type === 'frame') return pen.reusable ? 'COMPONENT' : 'FRAME'
   if (pen.type === 'rectangle') return 'RECTANGLE'
   if (pen.type === 'ellipse') return 'ELLIPSE'
@@ -170,6 +172,7 @@ const PROPERTY_FIELDS = {
   width: ['width'],
   height: ['height'],
   reusable: [],
+  variant: [],
   theme: ['variableModes'],
   enabled: ['visible'],
   opacity: ['opacity'],
@@ -352,7 +355,7 @@ export function resolveComponent(
   seen: Set<string> = new Set()
 ): PenNode {
   if (component.type !== 'ref' || !component.ref || seen.has(component.id)) return component
-  const base = build.components.get(component.ref)
+  const base = referencedComponent(component, build.components)
   if (!base) return component
   seen.add(component.id)
   const resolved = resolveComponent(base, build, seen)
@@ -394,7 +397,7 @@ function createChildren(
 /** Builds a layer and its children in the layer's theme, merged over its parent's. */
 export function createSceneNode(pen: PenNode, parentId: string, build: Build): string | null {
   if (pen.type === 'prompt') return null
-  const referenced = pen.type === 'ref' && pen.ref ? build.components.get(pen.ref) : undefined
+  const referenced = pen.type === 'ref' ? referencedComponent(pen, build.components) : undefined
   const component = referenced && resolveComponent(referenced, build)
   // A component that is not a frame has no instances; its uses are plain copies.
   const instanceOf = pen.type === 'ref' && component?.type === 'frame' ? referenced : undefined
@@ -405,6 +408,7 @@ export function createSceneNode(pen: PenNode, parentId: string, build: Build): s
     const type = instanceOf || iconInstance ? 'INSTANCE' : sceneType(fields)
     const node = build.graph.createNode(type, parentId, { id: pen.id })
     applyPenProperties(node, fields, build)
+    applyVariantMetadata(node, pen)
     if (instanceOf) {
       node.componentId = instanceOf.id
       build.instances.set(node.id, pen)

@@ -21,6 +21,7 @@ import {
 } from './nodes'
 import type { PenNode, PenOverride } from './schema'
 import type { Theme } from './variables'
+import { applyVariantMetadata, referencedComponent } from './variants'
 
 /** Fills an instance read from `.pen`, after the instances inside its component. */
 type Populate = (id: string) => void
@@ -119,8 +120,7 @@ function swapLayer(
   populate: Populate
 ): boolean {
   const { graph, effective, instances } = build
-  const referenced =
-    typeof replacement.ref === 'string' ? build.components.get(replacement.ref) : undefined
+  const referenced = referencedComponent(replacement, build.components)
   const component = referenced && resolveComponent(referenced, build)
   if (target.type !== 'INSTANCE' || replacement.type !== 'ref' || component?.type !== 'frame')
     return false
@@ -332,9 +332,10 @@ function inheritCopyFields(
  * Makes a component of a filled instance that pen.dev marks reusable, a component that is itself
  * a `ref`, so its uses are instances of it, as Figma makes a component from an instance.
  */
-function makeComponent(graph: SceneGraph, id: string): void {
-  detachInstance(graph, id)
-  graph.updateNode(id, { type: 'COMPONENT' })
+function makeComponent(graph: SceneGraph, instance: SceneNode, ref: PenNode): void {
+  detachInstance(graph, instance.id)
+  graph.updateNode(instance.id, { type: 'COMPONENT' })
+  applyVariantMetadata(instance, ref)
 }
 
 /**
@@ -368,7 +369,7 @@ export function populateInstances(build: Build): void {
     if (ref.children) overrideLayer(build, instance, { children: ref.children })
     // Before anything copies this instance, so the copies are of what it became.
     detachReplacingInstances(build)
-    if (ref.reusable) makeComponent(graph, instance.id)
+    if (ref.reusable) makeComponent(graph, instance, ref)
   }
 
   // A replacement may hold instances of its own, which join the map as they are read.
